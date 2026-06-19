@@ -1,0 +1,226 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "receber-demanda",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b4937691-344a-478e-8ba6-1d051f81fbb8",
+      "name": "Webhook",
+      "webhookId": "56796f4c-21cf-4c5c-a474-474e3f9089fd"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1OF5bD3CKxeXLeZrzyQb4rDvSLtB62FPpEDhzIGsnfAQ",
+          "mode": "list",
+          "cachedResultName": "Demandas_Triagem",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OF5bD3CKxeXLeZrzyQb4rDvSLtB62FPpEDhzIGsnfAQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OF5bD3CKxeXLeZrzyQb4rDvSLtB62FPpEDhzIGsnfAQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Data": "={{ $json.Data }}",
+            "Resumo": "={{ $json.Resumo }}",
+            "Departamento": "={{ $json.Departamento }}",
+            "Prioridade": "={{ $json.Prioridade }}",
+            "Tags": "={{ $json.Tags }}",
+            "Tarefas": "={{ $json.Tarefas }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Data",
+              "displayName": "Data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Resumo",
+              "displayName": "Resumo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Departamento",
+              "displayName": "Departamento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Prioridade",
+              "displayName": "Prioridade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tags",
+              "displayName": "Tags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tarefas",
+              "displayName": "Tarefas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        688,
+        0
+      ],
+      "id": "7ba272ac-6775-4628-a727-fe5cf518c8b4",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cEOoF791tkxU2WqS",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Extraia as informações do relato abaixo e responda APENAS um objeto JSON puro, sem textos antes ou depois.\n\n{\n  \"resumo\": \"...\",\n  \"prioridade\": \"...\",\n  \"departamento\": \"...\",\n  \"tags\": [\"tag1\", \"tag2\"],\n  \"tarefas\": [\"tarefa1\", \"tarefa2\"]\n}\n\nRelato: {{ $json.body.texto }}"
+            }
+          ]
+        },
+        "simplify": false,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "11bd7d14-e84f-4741-a96e-8b5f0d5c9678",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "2EJbEulwtAXfV9hM",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Pega a saída bruta do Gemini\nconst entrada = $input.first().json;\n\n// 2. Tenta localizar o texto em qualquer lugar que ele possa estar\nlet textoBruto = entrada.text || (entrada.candidates && entrada.candidates[0].content.parts[0].text) || entrada;\n\nif (typeof textoBruto !== 'string') {\n    textoBruto = JSON.stringify(textoBruto);\n}\n\n// 3. Limpa o texto (remove marcações de markdown ```json ou espaços)\nconst jsonLimpo = textoBruto.replace(/```json/g, '').replace(/```/g, '').trim();\n\nlet dadosIA = {};\ntry {\n    dadosIA = JSON.parse(jsonLimpo);\n} catch (e) {\n    // Se falhar, tentamos uma busca manual simples por regex (plano B)\n    dadosIA = {\n        resumo: (jsonLimpo.match(/\"resumo\":\\s*\"([^\"]+)\"/) || [null, \"Erro na extração\"])[1],\n        prioridade: (jsonLimpo.match(/\"prioridade\":\\s*\"([^\"]+)\"/) || [null, \"Normal\"])[1],\n        departamento: (jsonLimpo.match(/\"departamento\":\\s*\"([^\"]+)\"/) || [null, \"Geral\"])[1]\n    };\n}\n\n// 4. Função para garantir que listas virem texto\nconst formatar = (valor) => {\n  if (Array.isArray(valor)) return valor.join(\", \");\n  return valor || \"\";\n};\n\n// 5. Envia para o Sheets com iniciais Maiúsculas\nreturn [{\n  json: {\n    Data: new Date().toLocaleString(\"pt-BR\"),\n    Resumo: formatar(dadosIA.resumo),\n    Departamento: formatar(dadosIA.departamento),\n    Prioridade: formatar(dadosIA.prioridade),\n    Tags: formatar(dadosIA.tags),\n    Tarefas: formatar(dadosIA.tarefas)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        16
+      ],
+      "id": "a7d12cf2-9946-4599-b201-3566496608c1",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "58cf9e70-7f70-43ab-a944-7ea861951267",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "30a378f40cce5257b1b3563da0558c459ce1daac26bd43713bc462ca93d86de3"
+  },
+  "id": "SuGlyVPKeUvMZf9i",
+  "tags": []
+}
